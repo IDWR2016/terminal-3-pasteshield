@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PasteShield — Check before you paste it into AI</title>
+<meta name="description" content="PasteShield checks text before you paste it into an AI chat. Your own identifiers stay sealed in a Terminal 3 TEE contract — the agent only ever learns yes/no.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="#top" aria-label="PasteShield home">
+    <svg class="brand-icon" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3zm-1.2 14.6-3.2-3.2 1.4-1.4 1.8 1.8 4.2-4.2 1.4 1.4-5.6 5.6z"/></svg>
+    <span>PasteShield</span>
+  </a>
+  <nav aria-label="Main">
+    <a href="#try">Try it</a>
+    <a href="#how">How it works</a>
+    <a href="#metrics">Traction</a>
+    <a href="#methods">Methods</a>
+  </nav>
+  <span id="health-badge" class="health-badge" role="status">checking…</span>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <p class="eyebrow">Built on Terminal 3 (T3N) · DoraHacks Build+Scale Agent Micro Grant</p>
+    <h1>Check before you paste it into AI.</h1>
+    <p class="lede">Every day, people paste emails, phone numbers, API keys and company
+      secrets into AI chats — and that text is stored, logged and trained on.
+      PasteShield checks your text <strong>before</strong> you send it, and hands
+      you back a safe, redacted copy.</p>
+    <p class="lede">Your own identifiers stay sealed inside a Terminal&nbsp;3
+      <abbr title="Trusted Execution Environment">TEE</abbr> contract. The agent
+      asks the enclave yes/no questions only — it never sees your name, your
+      email, or your secrets.</p>
+    <div class="cta-row">
+      <a class="btn primary" href="#try">Try it now — no signup</a>
+      <a class="btn" href="https://github.com/IDWR2016/terminal-3-pasteshield">Read the code</a>
+    </div>
+    <ul class="trust-points">
+      <li>No signup, no wallet, no key to try</li>
+      <li>Your pasted text is never stored or logged</li>
+      <li>Open source (MIT) · Testnet only · No real funds</li>
+    </ul>
+  </section>
+
+  <section id="try" class="panel" aria-labelledby="try-h">
+    <h2 id="try-h">Try it — live demo</h2>
+
+    <div class="tabs" role="tablist" aria-label="Demo modes">
+      <button id="tab-scan" class="tab active" role="tab" aria-selected="true" aria-controls="pane-scan">1 · Generic scan</button>
+      <button id="tab-sealed" class="tab" role="tab" aria-selected="false" aria-controls="pane-sealed">2 · Sealed check</button>
+    </div>
+
+    <div id="pane-scan" class="tabpane" role="tabpanel" aria-labelledby="tab-scan">
+      <label for="scan-text">Paste the text you were about to send to an AI chat</label>
+      <textarea id="scan-text" rows="6" placeholder="Hi, I'm Ayu — reach me at ayu@example.id or 0812-3456-7890…"></textarea>
+      <div class="sample-row" aria-label="Sample texts">
+        <span>Try a sample:</span>
+        <button class="chip" data-sample="hr-email">HR email draft</button>
+        <button class="chip" data-sample="dev-paste">Dev pasting a key</button>
+        <button class="chip" data-sample="clean">Clean message</button>
+      </div>
+      <button id="scan-btn" class="btn primary">Scan this text</button>
+      <div id="scan-result" class="result" aria-live="polite"></div>
+    </div>
+
+    <div id="pane-sealed" class="tabpane hidden" role="tabpanel" aria-labelledby="tab-sealed">
+      <p class="hint">Step 1 — seal a <strong>fictional</strong> demo profile. Nothing real,
+        nothing leaves this page except a one-click demo seal:</p>
+      <div id="profile-cards" class="cards"></div>
+      <p class="hint">Step 2 — paste text that may contain that person's details, then check
+        it against the sealed profile. The answer is yes/no per category only:</p>
+      <label for="check-text">Text to check against the sealed profile</label>
+      <textarea id="check-text" rows="5" placeholder="Hi team, contact Ayu Lestari at ayu.lestari@contoh-hr.id…"></textarea>
+      <div class="sample-row" aria-label="Sample texts">
+        <span>Try a sample:</span>
+        <button class="chip" data-check-sample="hr-email">HR email draft</button>
+        <button class="chip" data-check-sample="dev-paste">Dev pasting a key</button>
+        <button class="chip" data-check-sample="clean">Clean message</button>
+      </div>
+      <button id="check-btn" class="btn primary">Check against sealed profile</button>
+      <div id="check-result" class="result" aria-live="polite"></div>
+      <details class="seal-own">
+        <summary>Seal your own identifiers (local demo)</summary>
+        <p class="hint">Local demo only. In live mode this goes through the TEE grant flow
+          instead (see docs/SETUP-T3.md). Values are stored only in this server's
+          local vault file and can be deleted with Forget.</p>
+        <label for="own-did">Your ID (any stable string, e.g. an email or a DID)</label>
+        <input id="own-did" type="text" autocomplete="off" placeholder="demo-user-1">
+        <label for="own-names">Names (comma separated)</label>
+        <input id="own-names" type="text" autocomplete="off" placeholder="Ayu Lestari">
+        <label for="own-emails">Emails (comma separated)</label>
+        <input id="own-emails" type="text" autocomplete="off" placeholder="ayu@example.id">
+        <label for="own-phones">Phones (comma separated)</label>
+        <input id="own-phones" type="text" autocomplete="off" placeholder="0812-3456-7890">
+        <label for="own-secrets">Secrets (comma separated)</label>
+        <input id="own-secrets" type="text" autocomplete="off" placeholder="my-internal-code">
+        <div class="btn-row">
+          <button id="seal-own-btn" class="btn">Seal these identifiers</button>
+          <button id="forget-own-btn" class="btn danger">Forget them</button>
+        </div>
+        <div id="seal-own-result" class="result" aria-live="polite"></div>
+      </details>
+    </div>
+  </section>
+
+  <section id="how" class="how" aria-labelledby="how-h">
+    <h2 id="how-h">How it works</h2>
+    <ol class="steps">
+      <li><strong>Seal.</strong> You store your own identifiers — name, email,
+        phone, employee ID, secrets — in a T3N TEE contract. Only you can store
+        or delete them.</li>
+      <li><strong>Ask.</strong> Before pasting into an AI chat, you ask
+        PasteShield: “does this text contain my sealed identifiers?” The agent
+        also runs a generic PII/secret scan (emails, phones, API keys, JWTs,
+        private keys, card numbers).</li>
+      <li><strong>Get yes/no + a safe copy.</strong> The enclave answers
+        booleans per category and returns your text with every match replaced
+        by <code>[REDACTED:…]</code>. The agent never learns a sealed value —
+        not from the answer, not from a log, not from an error.</li>
+    </ol>
+    <p class="note">Local demo mode runs the same rules in this server (the “local
+      mirror”). Live mode runs them inside the TEE contract
+      <code>pasteshield-vault</code> on the T3N testnet — same answers, real
+      enclave. <a href="https://docs.terminal3.io/developers/adk/get-started/quickstart">T3N ADK quickstart</a> ·
+      <a href="https://github.com/IDWR2016/terminal-3-pasteshield/blob/main/docs/SETUP-T3.md">going live</a></p>
+  </section>
+
+  <section id="metrics" class="panel" aria-labelledby="metrics-h">
+    <h2 id="metrics-h">Traction — public dashboard</h2>
+    <p class="hint">Counts only. No pasted text, no sealed value, no raw DID is ever
+      stored — DIDs are SHA-256 hashed before counting. This is the evidence
+      submitted for the grant's traction criterion (80%).</p>
+    <div id="metrics-grid" class="metrics-grid"></div>
+    <h3>Scans per day (last 14 days)</h3>
+    <div id="chart" class="chart" role="img" aria-label="Bar chart of scans per day"></div>
+    <p class="updated" id="metrics-updated"></p>
+  </section>
+
+  <section id="methods" class="methods" aria-labelledby="methods-h">
+    <h2 id="methods-h">What it detects — and what it does not claim</h2>
+    <table>
+      <thead><tr><th>Detector</th><th>How</th><th>Confidence</th></tr></thead>
+      <tbody>
+        <tr><td>Email address</td><td>Pattern match</td><td>High</td></tr>
+        <tr><td>Phone number</td><td>Pattern match (+62 / international / local)</td><td>Medium</td></tr>
+        <tr><td>API key / token</td><td>Known prefixes (AKIA, ghp_, sk-, xox…)</td><td>High</td></tr>
+        <tr><td>JWT bearer token</td><td>Three-part base64url shape</td><td>High</td></tr>
+        <tr><td>Private key</td><td>PEM header</td><td>High</td></tr>
+        <tr><td>Card number</td><td>Digit run + Luhn check</td><td>High</td></tr>
+        <tr><td>Password / secret assignment</td><td><code>password = …</code> shape</td><td>Medium</td></tr>
+        <tr><td>URL with credentials</td><td><code>https://user:pass@…</code></td><td>High</td></tr>
+        <tr><td>Possible national ID</td><td>16-digit run</td><td>Low</td></tr>
+        <tr><td>Your sealed identifiers</td><td>Yes/no match inside the TEE</td><td>Exact</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Honest limits: this is a deterministic heuristic, not an ML
+      classifier and not a guarantee. It will miss cleverly obfuscated secrets
+      and can flag innocent 16-digit numbers. Names and nicknames can only be
+      caught if you seal them first — generic scanning cannot know your name.
+      Never paste real secrets into any demo, including this one.</p>
+  </section>
+
+  <section class="faq" aria-labelledby="faq-h">
+    <h2 id="faq-h">Questions</h2>
+    <details><summary>Is my pasted text sent anywhere?</summary>
+      <p>In local demo mode it is processed in this server's memory and never
+      written to disk or a log — only counts (“1 scan, 2 emails, high risk”)
+      are kept. In live mode the text goes to your own TEE contract, and the
+      agent still only sees the redacted copy.</p></details>
+    <details><summary>Why Terminal 3? Why not just regex locally?</summary>
+      <p>Local regex can find <em>generic</em> patterns, but it cannot check
+      text against <em>your</em> secrets without someone holding those secrets.
+      The TEE holds them so that nobody — not the agent, not the server
+      operator, not a log file — ever sees them. That is the whole point.</p></details>
+    <details><summary>Do I need a wallet or an account?</summary>
+      <p>No. The demo needs nothing. Live mode needs a T3 key (free testnet
+      credits, claimed with a work email) and a DID — the setup script does
+      the rest.</p></details>
+    <details><summary>Can I use this from Claude Code / Cursor?</summary>
+      <p>Yes — <code>npm run mcp</code> serves PasteShield over MCP (stdio)
+      with tools <code>scan_text</code>, <code>seal_identifiers</code>,
+      <code>check_text</code>, <code>forget_identifiers</code> and
+      <code>health</code>. See the README.</p></details>
+  </section>
+</main>
+
+<footer>
+  <p>PasteShield 0.1.0 · MIT · Built for the
+    <a href="https://dorahacks.io/hackathon/t3-build-scale-grant/detail">Terminal 3 Build+Scale Agent Micro Grant</a>
+    (DoraHacks, deadline 24 Dec 2026) · <a href="https://github.com/IDWR2016/terminal-3-pasteshield">GitHub</a> ·
+    <a href="https://docs.terminal3.io/">Terminal 3 docs</a> · Telegram <a href="https://t.me/terminal3developer">@terminal3developer</a></p>
+  <p>Testnet only. No real funds, no mainnet, no financial or medical advice. Demo profiles are fictional people.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

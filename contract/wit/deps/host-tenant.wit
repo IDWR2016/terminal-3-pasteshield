@@ -1,0 +1,15 @@
+/// Host ABI vendored from the public Terminal 3 docs (Trinity release
+/// testnet-v1.0.12): `host:tenant@2.0.0`. Hand-written from the documented
+/// accessor names — see contract/wit/deps/host-interfaces.wit header.
+
+package host:tenant@2.0.0;
+
+/// Who is calling this contract. On a delegated agent call,
+/// `calling-user-did` is the customer who granted the agent, and
+/// `authenticated-did` is the agent itself.
+interface tenant-context {
+    calling-user-did: func() -> list<u8>;
+    authenticated-did: func() -> list<u8>;
+    is-delegated: func() -> bool;
+    tenant-did: func() -> list<u8>;
+}

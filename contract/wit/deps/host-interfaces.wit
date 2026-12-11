@@ -1,0 +1,21 @@
+/// Host ABI vendored from the public Terminal 3 docs (Trinity release
+/// testnet-v1.0.12): `host:interfaces@2.4.0` and `host:tenant@2.0.0`.
+/// These WIT files are hand-written from the documented interface names —
+/// they are NOT copied from any other project's repo. Registration is the
+/// moment the node checks the import types, so a mismatch here is caught
+/// there (see docs/SETUP-T3.md), not silently at runtime.
+
+package host:interfaces@2.4.0;
+
+/// Minimal logging: one line, never a value.
+interface logging {
+    log: func(msg: string);
+}
+
+/// Key/value store. Keys are raw bytes (the node uses `key: list<u8>`,
+/// not `string`). Maps are named in full: `z:<tid>:<tail>`.
+interface kv-store {
+    get: func(map-name: string, key: list<u8>) -> option<list<u8>>;
+    set: func(map-name: string, key: list<u8>, value: list<u8>);
+    delete: func(map-name: string, key: list<u8>);
+}

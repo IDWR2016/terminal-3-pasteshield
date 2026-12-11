@@ -1,0 +1,32 @@
+/// PasteShield vault contract: a private identifier vault your agent can
+/// only ask yes/no questions of.
+///
+/// Functions (each takes JSON bytes, returns JSON bytes or an error string):
+///   store  — the owner seals their own identifiers (refuses delegated calls)
+///   check  — anyone granted may ask: does this text contain the caller's
+///            sealed identifiers? Answers booleans per category + a redacted
+///            copy of the text. Never returns a sealed value.
+///   forget — the owner deletes their record (refuses delegated calls)
+///
+/// Key design rules (from the T3N docs): records are keyed by
+/// `hex(calling-user-did)`, never by a DID taken from the input; errors name
+/// the field, never the value; the contract imports only the host interfaces
+/// it uses, so with no `http` import nothing sealed can ever leave.
+
+package z:pasteshield@0.1.0;
+
+/// JSON bytes in, JSON bytes out — the docs' `generic-input` shape.
+interface contracts {
+    type generic-input = list<u8>;
+
+    store: func(input: generic-input) -> result<list<u8>, string>;
+    check: func(input: generic-input) -> result<list<u8>, string>;
+    forget: func(input: generic-input) -> result<list<u8>, string>;
+}
+
+world pasteshield-vault {
+    import host:tenant/tenant-context@2.0.0;
+    import host:interfaces/logging@2.4.0;
+    import host:interfaces/kv-store@2.4.0;
+    export contracts;
+}
