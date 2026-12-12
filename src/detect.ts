@@ -13,6 +13,8 @@ export type FindingType =
   | "credit_card"
   | "password_assignment"
   | "url_with_credentials"
+  | "ip_address"
+  | "iban"
   | "id_number";
 
 export interface Finding {
@@ -39,6 +41,18 @@ export interface ScanResult {
   redacted: string;
   /** Number of characters that were redacted. */
   redactedChars: number;
+  /**
+   * Same text with STABLE placeholders (<EMAIL_1>, <API_KEY_1>, …): the same
+   * value always maps to the same placeholder, so an AI can still reason
+   * about "the same address in both lines" without ever seeing it.
+   */
+  pseudonymized: string;
+  /**
+   * placeholder -> original value. Returned ONLY to the caller who sent the
+   * text, never stored or logged, so the caller can restore the AI's answer
+   * locally (see restoreText). Keep it on your own device.
+   */
+  placeholders: Record<string, string>;
 }
 
 const LABELS: Record<FindingType, string> = {
@@ -50,6 +64,8 @@ const LABELS: Record<FindingType, string> = {
   credit_card: "Credit / debit card number",
   password_assignment: "Password or secret assignment",
   url_with_credentials: "URL with embedded credentials",
+  ip_address: "IP address",
+  iban: "IBAN bank account",
   id_number: "Possible national ID number",
 };
 
@@ -62,6 +78,11 @@ const AWS_KEY_RE = /\bAKIA[0-9A-Z]{16}\b/g;
 const GITHUB_TOKEN_RE = /\b(?:ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{20,}\b/g;
 const OPENAI_KEY_RE = /\bsk-(?:proj-)?[A-Za-z0-9_-]{16,}\b/g;
 const SLACK_TOKEN_RE = /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g;
+const ANTHROPIC_KEY_RE = /\bsk-ant-[A-Za-z0-9_-]{16,}\b/g;
+const STRIPE_KEY_RE = /\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b/g;
+const GOOGLE_KEY_RE = /\bAIza[A-Za-z0-9_-]{35}\b/g;
+const IPV4_RE = /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g;
+const IBAN_RE = /\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,3})?\b/g;
 const GENERIC_KEY_RE =
   /\b(?:api[_-]?key|apikey|secret|token|passwd|password)\s*[:=]\s*['"]?([A-Za-z0-9\-_/.+=]{12,})['"]?/gi;
 const JWT_RE = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g;
@@ -69,7 +90,7 @@ const PRIVATE_KEY_RE =
   /-----BEGIN (?:RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----/g;
 const CARD_RE = /\b(?:\d[ -]?){13,19}\b/g;
 const URL_CREDS_RE =
-  /https?:\/\/[^\s/:]+:[^\s/@]+@[^\s/]+/g;
+  /(?:https?|postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp):\/\/[^\s/:]+:[^\s/@]+@[^\s/]+/g;
 const ID16_RE = /(?<![\d-])\d{16}(?![\d-])/g;
 
 // ---------------------------------------------------------------- helpers
@@ -92,6 +113,19 @@ function luhnOk(digits: string): boolean {
     dbl = !dbl;
   }
   return digits.length >= 13 && sum % 10 === 0;
+}
+
+/** IBAN mod-97 check (ISO 13616) so random uppercase runs are not flagged. */
+function ibanOk(raw: string): boolean {
+  const s = raw.replace(/\s+/g, "");
+  if (s.length < 15 || s.length > 34) return false;
+  const rearranged = s.slice(4) + s.slice(0, 4);
+  let rem = 0;
+  for (const ch of rearranged) {
+    const digits = ch >= "A" && ch <= "Z" ? String(ch.charCodeAt(0) - 55) : ch;
+    for (const d of digits) rem = (rem * 10 + (d.charCodeAt(0) - 48)) % 97;
+  }
+  return rem === 1;
 }
 
 function overlaps(aStart: number, aEnd: number, list: Finding[]): boolean {
@@ -122,7 +156,7 @@ export function scanText(input: string): ScanResult {
   const text = typeof input === "string" ? input : "";
   const findings: Finding[] = [];
   if (text.length === 0) {
-    return { findings, counts: {}, risk: "none", redacted: "", redactedChars: 0 };
+    return { findings, counts: {}, risk: "none", redacted: "", redactedChars: 0, pseudonymized: "", placeholders: {} };
   }
   if (text.length > 200_000) {
     throw new Error("text too long (max 200000 chars)");
@@ -146,6 +180,16 @@ export function scanText(input: string): ScanResult {
   }
   for (const m of text.matchAll(SLACK_TOKEN_RE)) {
     push(findings, "api_key", m.index, m.index + m[0].length, m[0], "high");
+  }
+  for (const re of [ANTHROPIC_KEY_RE, STRIPE_KEY_RE, GOOGLE_KEY_RE]) {
+    for (const m of text.matchAll(re)) {
+      push(findings, "api_key", m.index, m.index + m[0].length, m[0], "high");
+    }
+  }
+  for (const m of text.matchAll(IBAN_RE)) {
+    if (ibanOk(m[0])) {
+      push(findings, "iban", m.index, m.index + m[0].length, m[0], "high");
+    }
   }
   for (const m of text.matchAll(URL_CREDS_RE)) {
     push(findings, "url_with_credentials", m.index, m.index + m[0].length, m[0], "high");
@@ -171,6 +215,12 @@ export function scanText(input: string): ScanResult {
       push(findings, "phone", m.index, m.index + m[0].length, m[0], "medium");
     }
   }
+  for (const m of text.matchAll(IPV4_RE)) {
+    // Loopback / unspecified addresses are not identifying; skip them.
+    if (!m[0].startsWith("127.") && m[0] !== "0.0.0.0") {
+      push(findings, "ip_address", m.index, m.index + m[0].length, m[0], "medium");
+    }
+  }
   for (const m of text.matchAll(ID16_RE)) {
     push(findings, "id_number", m.index, m.index + m[0].length, m[0], "low");
   }
@@ -180,20 +230,50 @@ export function scanText(input: string): ScanResult {
   const counts: Partial<Record<FindingType, number>> = {};
   for (const f of findings) counts[f.type] = (counts[f.type] ?? 0) + 1;
 
-  // Redact: rebuild from spans so offsets stay valid.
+  // Redact + pseudonymize in one pass so offsets stay valid. Placeholders
+  // are stable per (type, value): repeats of the same value reuse <TYPE_n>.
   let redacted = "";
+  let pseudonymized = "";
   let cursor = 0;
   let redactedChars = 0;
+  const placeholders: Record<string, string> = {};
+  const seen = new Map<string, string>();
+  const perType = new Map<string, number>();
   for (const f of findings) {
-    redacted += text.slice(cursor, f.start);
-    redacted += `[REDACTED:${f.type.toUpperCase()}]`;
+    const raw = text.slice(f.start, f.end);
+    const key = `${f.type} ${raw}`;
+    let ph = seen.get(key);
+    if (!ph) {
+      const n = (perType.get(f.type) ?? 0) + 1;
+      perType.set(f.type, n);
+      ph = `<${f.type.toUpperCase()}_${n}>`;
+      seen.set(key, ph);
+      placeholders[ph] = raw;
+    }
+    redacted += text.slice(cursor, f.start) + `[REDACTED:${f.type.toUpperCase()}]`;
+    pseudonymized += text.slice(cursor, f.start) + ph;
     redactedChars += f.end - f.start;
     cursor = f.end;
   }
   redacted += text.slice(cursor);
+  pseudonymized += text.slice(cursor);
 
   const risk = riskOf(findings);
-  return { findings, counts, risk, redacted, redactedChars };
+  return { findings, counts, risk, redacted, redactedChars, pseudonymized, placeholders };
+}
+
+/**
+ * Restore placeholders in an AI's answer back to the original values.
+ * Run this LOCALLY with the mapping from your own scan — the mapping should
+ * never be sent to the AI or stored server-side.
+ */
+export function restoreText(text: string, placeholders: Record<string, string>): string {
+  let out = text;
+  // Longest first so <EMAIL_10> is not mangled by <EMAIL_1>.
+  for (const ph of Object.keys(placeholders).sort((a, b) => b.length - a.length)) {
+    out = out.split(ph).join(placeholders[ph]);
+  }
+  return out;
 }
 
 function riskOf(findings: Finding[]): RiskLevel {
@@ -202,6 +282,7 @@ function riskOf(findings: Finding[]): RiskLevel {
   if (
     types.has("private_key") ||
     types.has("credit_card") ||
+    types.has("iban") ||
     types.has("api_key")
   ) {
     return "critical";

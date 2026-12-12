@@ -15,10 +15,18 @@ your email, or your secrets.
 
 ## What it does
 
-- **Generic scan** — emails, phones, API keys/tokens, JWTs, private keys,
-  card numbers (Luhn-checked), password assignments, credential URLs,
-  ID-shaped numbers. Returns masked findings, a risk level, and a redacted
-  copy. Method documented in `docs/SCAN-METHOD.md`.
+- **Generic scan** — emails, phones, API keys/tokens (OpenAI, Anthropic,
+  Stripe, Google, AWS, GitHub, Slack), JWTs, private keys, card numbers
+  (Luhn-checked), IBANs (mod-97), IPs, password assignments, credential
+  URLs incl. DB connection strings, ID-shaped numbers. Returns masked
+  findings, a risk level, and a redacted copy. Method in `docs/SCAN-METHOD.md`.
+- **Stable placeholders + local restore** — or paste the placeholder version
+  (`<EMAIL_1>`): the same value always maps to the same placeholder, so the
+  AI can still reason about "the same address in both lines". The
+  placeholder→value mapping never leaves your browser/device; paste the
+  AI's answer back and real values are restored locally. Repo scanners
+  (gitleaks/TruffleHog) never see a chat paste, and heavyweight PII stacks
+  (Presidio) need an NLP pipeline — PasteShield is one click, no signup.
 - **Sealed check** — seal your own identifiers (names, emails, phones,
   employee IDs, secrets). PasteShield answers booleans per category + a
   redacted copy. The agent never learns a sealed value.
@@ -37,7 +45,7 @@ your email, or your secrets.
 
 ```bash
 npm install
-npm run verify           # Rust tests (7) + TypeScript tests (21)
+npm run verify           # Rust tests (7) + TypeScript tests (27)
 npm start                # http://localhost:3000
 npm run mcp              # MCP server on stdio
 ```

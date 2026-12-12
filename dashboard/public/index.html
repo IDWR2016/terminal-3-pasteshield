@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PasteShield — Check before you paste it into AI</title>
 <meta name="description" content="PasteShield checks text before you paste it into an AI chat. Your own identifiers stay sealed in a Terminal 3 TEE contract — the agent only ever learns yes/no.">
+<meta property="og:title" content="PasteShield — Check before you paste it into AI">
+<meta property="og:description" content="One click finds the emails, keys and IDs you were about to leak into an AI chat — and hands back a safe copy. No signup. Built on Terminal 3 TEE.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="PasteShield — Check before you paste it into AI">
+<meta name="twitter:description" content="Find the leak before you paste it. Sealed identifiers in a Terminal 3 TEE; the agent only learns yes/no.">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -153,6 +159,8 @@
         <tr><td>Password / secret assignment</td><td><code>password = …</code> shape</td><td>Medium</td></tr>
         <tr><td>URL with credentials</td><td><code>https://user:pass@…</code></td><td>High</td></tr>
         <tr><td>Possible national ID</td><td>16-digit run</td><td>Low</td></tr>
+        <tr><td>IP address</td><td>IPv4 pattern (loopback skipped)</td><td>Medium</td></tr>
+        <tr><td>IBAN bank account</td><td>Pattern + mod-97 check</td><td>High</td></tr>
         <tr><td>Your sealed identifiers</td><td>Yes/no match inside the TEE</td><td>Exact</td></tr>
       </tbody>
     </table>

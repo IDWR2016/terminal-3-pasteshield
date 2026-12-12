@@ -159,9 +159,15 @@ export function createHandler() {
             label: f.label,
             confidence: f.confidence,
             masked: f.masked,
+            start: f.start,
+            end: f.end,
           })),
           counts: result.counts,
           redacted: result.redacted,
+          pseudonymized: result.pseudonymized,
+          // The placeholder->value mapping is deliberately NOT returned:
+          // the browser rebuilds it from its own textarea + finding offsets,
+          // so raw values never travel back over the wire.
           redactedChars: result.redactedChars,
         });
       }

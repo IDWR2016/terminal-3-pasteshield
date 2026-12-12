@@ -115,6 +115,10 @@ function callTool(name: string, args: Record<string, unknown>): Record<string, u
         })),
         counts: r.counts,
         redacted: r.redacted,
+        // Stable placeholders (<EMAIL_1>) preserve "same value" reasoning.
+        // The placeholder->value mapping is deliberately NOT returned here:
+        // it must never enter an agent's context.
+        pseudonymized: r.pseudonymized,
         redactedChars: r.redactedChars,
       });
     }

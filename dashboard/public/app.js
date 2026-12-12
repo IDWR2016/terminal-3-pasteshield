@@ -31,10 +31,24 @@ function findingsHtml(j) {
   return `<ul class="findings">${items}</ul>`;
 }
 
-function redactedHtml(redacted) {
-  return `<p>Safe copy — paste this instead:</p>
+function redactedHtml(redacted, j) {
+  let html = `<p>Safe copy — paste this instead:</p>
     <pre class="redacted">${esc(redacted)}</pre>
-    <button class="btn copy-btn" type="button">Copy safe version</button>`;
+    <div class="btn-row"><button class="btn copy-btn" type="button" data-copy="redacted">Copy safe version</button>
+    <button class="btn share-btn" type="button">Copy share link (sample)</button></div>`;
+  if (j && j.pseudonymized && j.findings && j.findings.length) {
+    // Stable placeholders keep "same value" reasoning for the AI; the mapping
+    // stays in this page only, so the AI's answer can be restored locally.
+    html += `<p>Or paste the <strong>placeholder version</strong> — same value, same
+      placeholder (<code>&lt;EMAIL_1&gt;</code>), so the AI can still reason about it:</p>
+      <pre class="pseudonymized">${esc(j.pseudonymized)}</pre>
+      <button class="btn copy-btn" type="button" data-copy="pseudonymized">Copy placeholder version</button>
+      <label>Paste the AI's answer here to restore real values (locally, in your browser):
+      <textarea class="restore-input" rows="3" placeholder="Dear &lt;EMAIL_1&gt;…"></textarea></label>
+      <button class="btn restore-btn" type="button">Restore values locally</button>
+      <pre class="restored hidden"></pre>`;
+  }
+  return html;
 }
 
 // ---------------------------------------------------------------- health
@@ -106,8 +120,8 @@ $("scan-btn").addEventListener("click", async () => {
     out.innerHTML =
       `<span class="risk-badge risk-${esc(j.risk)}">${esc(j.risk.toUpperCase())} RISK</span>` +
       `<p>${esc(j.summary)}</p>` +
-      findingsHtml(j) + redactedHtml(j.redacted);
-    wireCopy(out);
+      findingsHtml(j) + redactedHtml(j.redacted, j);
+    wireCopy(out, j, text);
     loadMetrics();
   } catch (e) {
     out.innerHTML = `<p class='error'>${esc(e.message)}</p>`;
@@ -193,18 +207,47 @@ $("forget-own-btn").addEventListener("click", async () => {
   }
 });
 
-function wireCopy(scope) {
-  const btn = scope.querySelector(".copy-btn");
-  if (!btn) return;
-  btn.addEventListener("click", async () => {
-    const pre = scope.querySelector("pre.redacted");
-    if (!pre) return;
-    try {
-      await navigator.clipboard.writeText(pre.textContent);
-      btn.textContent = "Copied";
-    } catch {
-      btn.textContent = "Select the text manually to copy";
-    }
+function wireCopy(scope, j, originalText) {
+  scope.querySelectorAll(".copy-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const pre = scope.querySelector("pre." + btn.dataset.copy);
+      if (!pre) return;
+      try {
+        await navigator.clipboard.writeText(pre.textContent);
+        btn.textContent = "Copied";
+      } catch {
+        btn.textContent = "Select the text manually to copy";
+      }
+    });
+  });
+  const share = scope.querySelector(".share-btn");
+  if (share) share.addEventListener("click", async () => {
+    const link = location.origin + location.pathname + "?sample=hr-email#try";
+    try { await navigator.clipboard.writeText(link); share.textContent = "Link copied"; }
+    catch { share.textContent = link; }
+  });
+  const restore = scope.querySelector(".restore-btn");
+  if (restore && j && j.findings && originalText) restore.addEventListener("click", () => {
+    // Rebuild the mapping locally from the user's own text + offsets,
+    // mirroring the server's stable-placeholder numbering. Nothing is sent.
+    const placeholders = {};
+    const seen = {};
+    const perType = {};
+    [...j.findings].sort((a, b) => a.start - b.start).forEach((f) => {
+      const raw = originalText.slice(f.start, f.end);
+      const key = f.type + " " + raw;
+      if (!seen[key]) {
+        perType[f.type] = (perType[f.type] || 0) + 1;
+        seen[key] = "<" + f.type.toUpperCase() + "_" + perType[f.type] + ">";
+        placeholders[seen[key]] = raw;
+      }
+    });
+    let out = scope.querySelector(".restore-input").value;
+    Object.keys(placeholders).sort((a, b) => b.length - a.length)
+      .forEach((ph) => { out = out.split(ph).join(placeholders[ph]); });
+    const pre = scope.querySelector("pre.restored");
+    pre.textContent = out;
+    pre.classList.remove("hidden");
   });
 }
 
@@ -236,5 +279,12 @@ function metric(n, label) {
 }
 
 loadHealth();
-loadProfiles();
+loadProfiles().then(() => {
+  // Shareable deep link: ?sample=hr-email preloads + scans in one click.
+  const sample = new URLSearchParams(location.search).get("sample");
+  if (sample && demoTexts[sample]) {
+    $("scan-text").value = demoTexts[sample];
+    $("scan-btn").click();
+  }
+});
 loadMetrics();

@@ -1,0 +1,12 @@
+# One-click free deploy on Render (Blueprint). Owner connects the repo once;
+# no secrets needed for local demo mode. For live TEE mode add T3N_API_KEY and
+# T3N_CONTRACT_ID in the Render dashboard (never commit them).
+services:
+  - type: web
+    name: pasteshield
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: 3000
