@@ -99,12 +99,15 @@ Full steps, grants, and troubleshooting: `docs/SETUP-T3.md`.
 
 ## Deploy the public demo (free, 1-click — needs the owner's account)
 
-`render.yaml` (Render Blueprint, free plan, Docker) and `Dockerfile` are in
-the repo root; local demo mode needs **no secrets**. The repo owner connects
-it once: render.com → **New → Blueprint** → pick this repo → **Apply**.
-Health check is `/api/health`. For live TEE mode, add `T3N_API_KEY` and
-`T3N_CONTRACT_ID` in the Render dashboard only — never commit them. Any
-Docker host works too: `docker build -t pasteshield . && docker run -p 3000:3000 pasteshield`.
+**Chosen host: Vercel Hobby (free, no card)** — Render's free Blueprint
+stops at a card-verification gate, Koyeb requires a card, and Hugging Face
+Docker Spaces require a paid plan. `api/index.ts` + `vercel.json` run the
+whole handler as one serverless function; local demo mode needs **no
+secrets**. Import this repo at vercel.com (Continue with GitHub, framework
+**Other**) and deploy — full steps in `docs/DEPLOY-VERCEL.md`. For live TEE
+mode, add `T3N_API_KEY` and `T3N_CONTRACT_ID` in the Vercel dashboard only
+— never commit them. `render.yaml`/`Dockerfile` remain for any Docker host:
+`docker build -t pasteshield . && docker run -p 3000:3000 pasteshield`.
 
 ## Layout
 
