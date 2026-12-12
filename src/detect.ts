@@ -32,11 +32,88 @@ export interface Finding {
 
 export type RiskLevel = "none" | "low" | "medium" | "high" | "critical";
 
+/**
+ * Leak score 0–100: how much this text would expose if pasted as-is.
+ * Transparent formula (also in README): each finding adds
+ *   weight[type] × confidenceFactor × 0.5^(n-1)
+ * where n is the occurrence number of that type (repeats count less),
+ * confidenceFactor is high=1, medium=0.8, low=0.5, and the total is
+ * rounded and capped at 100. Computed only from real detector findings.
+ */
+export const LEAK_SCORE_WEIGHTS: Record<FindingType, number> = {
+  private_key: 40,
+  api_key: 35,
+  credit_card: 35,
+  iban: 30,
+  jwt: 30,
+  url_with_credentials: 30,
+  password_assignment: 25,
+  email: 12,
+  phone: 12,
+  id_number: 10,
+  ip_address: 6,
+};
+
+const CONFIDENCE_FACTOR: Record<Finding["confidence"], number> = {
+  high: 1,
+  medium: 0.8,
+  low: 0.5,
+};
+
+export interface LeakScore {
+  /** 0 (clean) – 100 (severe exposure). */
+  score: number;
+  /** clean | low | moderate | high | severe */
+  band: "clean" | "low" | "moderate" | "high" | "severe";
+  findings: number;
+  categories: number;
+  /** Points contributed per finding type (rounded to 1 decimal). */
+  breakdown: Array<{ type: FindingType; label: string; count: number; points: number }>;
+  formula: string;
+}
+
+export function leakScoreOf(findings: Finding[]): LeakScore {
+  const perType = new Map<FindingType, { count: number; points: number }>();
+  let total = 0;
+  for (const f of findings) {
+    const entry = perType.get(f.type) ?? { count: 0, points: 0 };
+    const points =
+      LEAK_SCORE_WEIGHTS[f.type] *
+      CONFIDENCE_FACTOR[f.confidence] *
+      Math.pow(0.5, entry.count);
+    entry.count += 1;
+    entry.points += points;
+    perType.set(f.type, entry);
+    total += points;
+  }
+  const score = Math.min(100, Math.round(total));
+  const band =
+    score === 0 ? "clean" : score < 20 ? "low" : score < 40 ? "moderate" : score < 70 ? "high" : "severe";
+  return {
+    score,
+    band,
+    findings: findings.length,
+    categories: perType.size,
+    breakdown: [...perType.entries()]
+      .map(([type, e]) => ({
+        type,
+        label: LABELS[type],
+        count: e.count,
+        points: Math.round(e.points * 10) / 10,
+      }))
+      .sort((a, b) => b.points - a.points),
+    formula:
+      "sum of weight[type] x confidence (high 1 / medium 0.8 / low 0.5) x 0.5^(repeat-1), capped at 100",
+  };
+}
+
 export interface ScanResult {
   findings: Finding[];
   /** Counts per finding type. */
   counts: Partial<Record<FindingType, number>>;
   risk: RiskLevel;
+  /** 0–100 exposure score from the findings (see leakScoreOf). */
+  leakScore: LeakScore;
   /** Input with every finding replaced by [REDACTED:TYPE]. Safe to forward. */
   redacted: string;
   /** Number of characters that were redacted. */
@@ -156,7 +233,7 @@ export function scanText(input: string): ScanResult {
   const text = typeof input === "string" ? input : "";
   const findings: Finding[] = [];
   if (text.length === 0) {
-    return { findings, counts: {}, risk: "none", redacted: "", redactedChars: 0, pseudonymized: "", placeholders: {} };
+    return { findings, counts: {}, risk: "none", leakScore: leakScoreOf([]), redacted: "", redactedChars: 0, pseudonymized: "", placeholders: {} };
   }
   if (text.length > 200_000) {
     throw new Error("text too long (max 200000 chars)");
@@ -259,7 +336,7 @@ export function scanText(input: string): ScanResult {
   pseudonymized += text.slice(cursor);
 
   const risk = riskOf(findings);
-  return { findings, counts, risk, redacted, redactedChars, pseudonymized, placeholders };
+  return { findings, counts, risk, leakScore: leakScoreOf(findings), redacted, redactedChars, pseudonymized, placeholders };
 }
 
 /**

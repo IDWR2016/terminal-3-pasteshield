@@ -107,6 +107,7 @@ function callTool(name: string, args: Record<string, unknown>): Record<string, u
       const r = scanText(args.text);
       return textResult({
         risk: r.risk,
+        leakScore: r.leakScore,
         findings: r.findings.map((f) => ({
           type: f.type,
           label: f.label,

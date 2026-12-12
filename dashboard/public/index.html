@@ -53,6 +53,10 @@
 
   <section id="try" class="panel" aria-labelledby="try-h">
     <h2 id="try-h">Try it — live demo</h2>
+    <p id="session-banner" class="session-banner" role="status">
+      No signup, no wallet, no DID needed to scan.
+    </p>
+    <div id="challenge-banner" class="challenge-banner hidden" role="status"></div>
 
     <div class="tabs" role="tablist" aria-label="Demo modes">
       <button id="tab-scan" class="tab active" role="tab" aria-selected="true" aria-controls="pane-scan">1 · Generic scan</button>
@@ -90,11 +94,13 @@
       <div id="check-result" class="result" aria-live="polite"></div>
       <details class="seal-own">
         <summary>Seal your own identifiers (local demo)</summary>
-        <p class="hint">Local demo only. In live mode this goes through the TEE grant flow
-          instead (see docs/SETUP-T3.md). Values are stored only in this server's
-          local vault file and can be deleted with Forget.</p>
-        <label for="own-did">Your ID (any stable string, e.g. an email or a DID)</label>
-        <input id="own-did" type="text" autocomplete="off" placeholder="demo-user-1">
+        <p class="hint">Local demo only. Live TEE sealing still waits for the operator's
+          claimed Terminal 3 key, then goes through the TEE grant flow with a real DID
+          (see docs/SETUP-T3.md) — an anonymous local session is not a DID and is never
+          counted as one. Values here are stored only in this server's local vault file
+          and can be deleted with Forget.</p>
+        <label for="own-did">Your ID (optional — leave blank to use your anonymous local session, not a DID)</label>
+        <input id="own-did" type="text" autocomplete="off" placeholder="blank = anonymous local session">
         <label for="own-names">Names (comma separated)</label>
         <input id="own-names" type="text" autocomplete="off" placeholder="Ayu Lestari">
         <label for="own-emails">Emails (comma separated)</label>

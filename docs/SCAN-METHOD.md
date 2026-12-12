@@ -61,6 +61,16 @@ The Rust logic and the TypeScript mirror implement the same rules and are
 tested against the same cases (`contract/tests/logic.rs`,
 `test/seal.test.ts`).
 
+## Leak score
+
+0–100 exposure score computed only from detector findings:
+`sum(weight[type] × confidence × 0.5^(repeat-1))`, rounded, capped at 100.
+Confidence: high ×1, medium ×0.8, low ×0.5. Weights: private key 40,
+API key/card 35, IBAN/JWT/credential URL 30, password assignment 25,
+email/phone 12, ID number 10, IP 6. Bands: 0 clean, 1–19 low, 20–39
+moderate, 40–69 high, 70–100 severe. Implementation: `leakScoreOf` in
+`src/detect.ts`; every `/api/scan` response carries the breakdown.
+
 ## What is never stored
 
 - Pasted text: processed in memory, never written to disk or a log.

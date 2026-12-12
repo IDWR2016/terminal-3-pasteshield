@@ -118,7 +118,7 @@ textarea { resize: vertical; }
 .findings li { padding: 0.35rem 0; border-bottom: 1px solid var(--border); }
 .findings li:last-child { border-bottom: none; }
 .masked { font-family: ui-monospace, monospace; color: var(--muted); }
-pre.redacted {
+pre.redacted, pre.pseudonymized, pre.restored {
   background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 1rem; white-space: pre-wrap; word-break: break-word; font-size: 0.95rem;
 }
@@ -164,6 +164,26 @@ footer {
   max-width: 880px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem;
   border-top: 1px solid var(--border); color: var(--muted); font-size: 0.9rem;
 }
+.session-banner {
+  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 0.75rem 1rem; color: var(--muted); background: var(--bg);
+}
+.session-banner.ready { color: var(--text); border-color: var(--green); }
+.challenge-banner {
+  border: 1px solid var(--amber); border-radius: var(--radius);
+  padding: 0.75rem 1rem; margin-top: 0.75rem; background: var(--bg);
+}
+.leak-score {
+  display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 0.75rem 1rem; margin: 0.5rem 0 1rem; background: var(--bg);
+}
+.leak-score-num { font-size: 2rem; font-weight: 800; line-height: 1; }
+.leak-score-num small { font-size: 1rem; color: var(--muted); }
+.leak-score-label { font-weight: 600; }
+.leak-breakdown { flex-basis: 100%; margin: 0; padding-left: 1.25rem; color: var(--muted); }
+.leak-score .hint { flex-basis: 100%; margin: 0; font-size: 0.85rem; }
+.copy-fallback { margin-top: 0.75rem; }
 .error { color: var(--red); font-weight: 600; }
 .ok { color: var(--green); font-weight: 600; }
 @media (max-width: 600px) {

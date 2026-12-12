@@ -85,6 +85,47 @@ describe("HTTP API", () => {
     assert.doesNotMatch(JSON.stringify(j), /ayu@example\.id/);
   });
 
+  it("anonymous local session scans without DID and is never counted as one", async () => {
+    const before = (await (await fetch(`${base}/api/analytics`)).json()) as Record<string, unknown>;
+    const { status, json } = await post("/api/scan", {
+      text: "Email ayu@example.id or call 0812-3456-7890",
+      sessionId: "anon:test-session-1234",
+    });
+    assert.equal(status, 200);
+    const session = json.session as Record<string, unknown>;
+    assert.equal(session.kind, "anonymous-local");
+    assert.equal(session.isDid, false);
+    assert.match(String(session.label), /not a DID/);
+    const leak = json.leakScore as Record<string, unknown>;
+    assert.equal(leak.score, 22);
+    const after = (await (await fetch(`${base}/api/analytics`)).json()) as Record<string, unknown>;
+    assert.equal(after.uniqueDids, before.uniqueDids);
+    assert.equal((after.totalScans as number), (before.totalScans as number) + 1);
+  });
+
+  it("GET /api/sample returns the challenge with a detector-computed score", async () => {
+    const r = await fetch(`${base}/api/sample?sample=hr-email`);
+    const j = (await r.json()) as Record<string, unknown>;
+    assert.equal(r.status, 200);
+    assert.equal(j.id, "hr-email");
+    const leak = j.leakScore as Record<string, unknown>;
+    assert.ok((leak.score as number) > 0);
+    assert.ok((leak.findings as number) >= 2);
+    const challenge = j.challenge as Record<string, unknown>;
+    assert.equal(challenge.title, "Test your prompt leak score");
+    assert.equal(challenge.sharePath, "/?sample=hr-email#try");
+    const missing = await fetch(`${base}/api/sample?sample=nope`);
+    assert.equal(missing.status, 404);
+  });
+
+  it("GET /api/health explains anonymous scan + pending TEE sealing", async () => {
+    const j = (await (await fetch(`${base}/api/health`)).json()) as Record<string, unknown>;
+    const anon = j.anonymous as Record<string, unknown>;
+    assert.equal(anon.scan, true);
+    assert.equal(anon.isDid, false);
+    assert.match(String(j.teeSealing), /pending-operator-key/);
+  });
+
   it("GET /api/profiles lists fictional demo profiles", async () => {
     const r = await fetch(`${base}/api/profiles`);
     const j = (await r.json()) as Record<string, unknown>;

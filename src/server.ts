@@ -93,6 +93,33 @@ function mode(): "local" | "live" {
   return process.env.T3N_API_KEY && process.env.T3N_CONTRACT_ID ? "live" : "local";
 }
 
+/**
+ * Anonymous local session ids ("anon:<random>", generated in the visitor's
+ * browser) let anyone scan/redact with no signup, wallet, or DID. They are
+ * NOT DIDs, carry no T3N credits, and must never be counted as unique DIDs
+ * or claimed as T3N traction.
+ */
+const ANON_SESSION_RE = /^anon:[A-Za-z0-9-]{8,64}$/;
+export function isAnonymousSession(id: unknown): id is string {
+  return typeof id === "string" && ANON_SESSION_RE.test(id);
+}
+/** Only real caller DIDs count toward uniqueDids — never anon/demo ids. */
+function countableDidHash(did: unknown): string | null {
+  if (typeof did !== "string" || !did) return null;
+  if (isAnonymousSession(did) || (did as string).startsWith("demo:")) return null;
+  return hashDid(did);
+}
+function sessionInfo(id: unknown) {
+  return isAnonymousSession(id)
+    ? {
+        kind: "anonymous-local",
+        isDid: false,
+        label: "anonymous local session — not a DID",
+        note: "No signup or wallet needed to scan. Live TEE sealing still waits for the operator's claimed Terminal 3 key; anonymous sessions are never counted as DIDs or T3N traction.",
+      }
+    : null;
+}
+
 export function createHandler() {
   return async (req: IncomingMessage, res: ServerResponse) => {
     const url = new URL(req.url ?? "/", "http://localhost");
@@ -104,11 +131,43 @@ export function createHandler() {
           ok: true,
           mode: mode(),
           t3n: live,
+          anonymous: {
+            scan: true,
+            isDid: false,
+            label: "anonymous local session — not a DID",
+            note: "Scan/redact works with no signup, wallet, or DID. Anonymous sessions are never counted as unique DIDs or T3N traction.",
+          },
+          teeSealing:
+            mode() === "live"
+              ? "live"
+              : "pending-operator-key: live TEE sealing waits for the operator to claim a Terminal 3 key (docs/SETUP-T3.md)",
           time: new Date().toISOString(),
         });
       }
       if (req.method === "GET" && path === "/api/analytics") {
         return send(res, 200, summarizeAnalytics());
+      }
+      if (req.method === "GET" && path === "/api/sample") {
+        // Shareable challenge: ?sample=hr-email preloads + scans in the UI.
+        // The leak score here is recomputed from the real detector on the
+        // fictional sample text — never taken from the URL.
+        const id = url.searchParams.get("sample") ?? "";
+        const sample = DEMO_TEXTS.find((t) => t.id === id);
+        if (!sample) return send(res, 404, { error: "unknown sample" });
+        const result = scanText(sample.text);
+        return send(res, 200, {
+          id: sample.id,
+          label: sample.label,
+          text: sample.text,
+          risk: result.risk,
+          counts: result.counts,
+          leakScore: result.leakScore,
+          challenge: {
+            title: "Test your prompt leak score",
+            sharePath: `/?sample=${sample.id}#try`,
+            note: "Fictional sample. Score is computed by the real detector; share the link and let others see the same score, then scan their own text.",
+          },
+        });
       }
       if (req.method === "GET" && path === "/api/profiles") {
         return send(res, 200, {
@@ -130,7 +189,8 @@ export function createHandler() {
             "Check text before you paste it into an AI chat. Sealed identifiers live in a Terminal 3 TEE contract; the agent only ever learns yes/no per category.",
           protocol: "mcp-stdio",
           mcp: { command: "npm run mcp", tools: ["scan_text", "seal_identifiers", "check_text", "forget_identifiers", "health"] },
-          http: { routes: ["/api/scan", "/api/seal", "/api/check", "/api/forget", "/api/analytics"] },
+          http: { routes: ["/api/scan", "/api/sample", "/api/seal", "/api/check", "/api/forget", "/api/analytics"] },
+          anonymous: "Scan/redact needs no signup, wallet, or DID (anonymous local session — not a DID, never counted as T3N traction).",
           tee: {
             platform: "Terminal 3 T3N (testnet)",
             contract: "pasteshield-vault",
@@ -143,16 +203,23 @@ export function createHandler() {
         });
       }
       if (req.method === "POST" && path === "/api/scan") {
-        const body = (await readBody(req)) as { text?: unknown; did?: unknown };
+        const body = (await readBody(req)) as {
+          text?: unknown;
+          did?: unknown;
+          sessionId?: unknown;
+        };
         if (typeof body.text !== "string" || body.text.length === 0) {
           return send(res, 400, { error: "text is required" });
         }
         const result = scanText(body.text);
-        const didHash =
-          typeof body.did === "string" && body.did ? hashDid(body.did) : null;
+        // Anonymous local sessions scan freely but are not DIDs: no hash,
+        // no unique-DID count, no T3N traction claim.
+        const didHash = countableDidHash(body.did);
         recordScan({ didHash, categories: result.counts, risk: result.risk });
         return send(res, 200, {
           risk: result.risk,
+          leakScore: result.leakScore,
+          session: sessionInfo(body.sessionId) ?? sessionInfo(body.did),
           summary: summarize(result),
           findings: result.findings.map((f) => ({
             type: f.type,
@@ -179,7 +246,7 @@ export function createHandler() {
         if (mode() === "live") {
           return send(res, 503, {
             error:
-              "live mode: sealing goes through the enclave grant flow, not this endpoint (see docs/SETUP-T3.md)",
+              "live TEE sealing goes through the enclave grant flow with a real DID, not this endpoint (see docs/SETUP-T3.md). Anonymous local sessions can still scan/redact.",
           });
         }
         const r = storeSealed(body.did, body.profile);
@@ -187,6 +254,9 @@ export function createHandler() {
         return send(res, 200, {
           ok: true,
           mode: "local",
+          session: sessionInfo(body.did),
+          teeSealing:
+            "pending-operator-key: this is the local mirror; live TEE sealing waits for the operator's claimed Terminal 3 key",
           didHash: hashDid(body.did).slice(0, 12),
           ...r,
         });
@@ -199,7 +269,13 @@ export function createHandler() {
         if (typeof body.text !== "string" || body.text.length === 0) {
           return send(res, 400, { error: "text is required" });
         }
-        const didHash = hashDid(body.did);
+        const didHash = countableDidHash(body.did);
+        if (mode() === "live" && isAnonymousSession(body.did)) {
+          return send(res, 503, {
+            error:
+              "live TEE sealed checks need a real DID from the Terminal 3 claim flow — an anonymous local session is not a DID. Generic scan/redact still works without one.",
+          });
+        }
         if (mode() === "live") {
           const enclave = (await checkViaEnclave({
             piiDid: body.did,
@@ -222,9 +298,11 @@ export function createHandler() {
         recordScan({ didHash, categories: generic.counts, risk: generic.risk });
         return send(res, 200, {
           checkMode: "local",
+          session: sessionInfo(body.did),
           sealed,
           generic: {
             risk: generic.risk,
+            leakScore: generic.leakScore,
             summary: summarize(generic),
             findings: generic.findings.map((f) => ({
               type: f.type,

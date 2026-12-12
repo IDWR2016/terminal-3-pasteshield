@@ -40,12 +40,35 @@ your email, or your secrets.
 - **No signup, no wallet** to try it: three fictional demo profiles
   (Ayu / Bimo / Sari) run against the local mirror, so anyone can click and
   see a sealed leak — or a clean result — in seconds.
+- **Anonymous local session** — visitors scan/redact immediately under a
+  random id kept only in their browser, labelled honestly
+  “anonymous local session — not a DID”. It is never counted as a unique
+  DID or as T3N traction, and live TEE sealing still waits for the
+  operator's claimed Terminal 3 key (the UI and `/api/health` say so).
+- **Copy Redacted + Open ChatGPT / Claude** — one click copies the
+  placeholder (pseudonymized) text and opens the chat in a new tab; if the
+  browser blocks the clipboard, the safe text is shown for manual copy.
+- **Prompt leak score + shareable challenge** — every scan gets a 0–100
+  leak score from the real detector (formula below), and
+  `/?sample=hr-email#try` preloads a fictional sample, scans it, and shows
+  its score so others can “test your prompt leak score” from one link.
+
+## Leak score formula (transparent, no invented numbers)
+
+Each finding adds `weight × confidence × 0.5^(repeat-1)` (repeats of the
+same type count half each time), rounded and capped at 100. Confidence:
+high ×1, medium ×0.8, low ×0.5. Weights: private key 40 · API key 35 ·
+card 35 · IBAN 30 · JWT 30 · credential URL 30 · password assignment 25 ·
+email 12 · phone 12 · ID number 10 · IP 6. Bands: 0 clean, 1–19 low,
+20–39 moderate, 40–69 high, 70–100 severe. Example: one email + one phone
+= 12 + 12×0.8 = 21.6 → **22/100**. Code: `leakScoreOf` in `src/detect.ts`;
+the API returns the per-category breakdown with every scan.
 
 ## Quick start (local demo, no credentials)
 
 ```bash
 npm install
-npm run verify           # Rust tests (7) + TypeScript tests (27)
+npm run verify           # Rust tests (7) + TypeScript tests (38)
 npm start                # http://localhost:3000
 npm run mcp              # MCP server on stdio
 ```
@@ -61,6 +84,15 @@ npm run mcp              # MCP server on stdio
    `"mode": "live"`.
 
 Full steps, grants, and troubleshooting: `docs/SETUP-T3.md`.
+
+## Deploy the public demo (free, 1-click — needs the owner's account)
+
+`render.yaml` (Render Blueprint, free plan, Docker) and `Dockerfile` are in
+the repo root; local demo mode needs **no secrets**. The repo owner connects
+it once: render.com → **New → Blueprint** → pick this repo → **Apply**.
+Health check is `/api/health`. For live TEE mode, add `T3N_API_KEY` and
+`T3N_CONTRACT_ID` in the Render dashboard only — never commit them. Any
+Docker host works too: `docker build -t pasteshield . && docker run -p 3000:3000 pasteshield`.
 
 ## Layout
 
@@ -89,7 +121,8 @@ submission/          SUBMISSION.md (checklist + submission copy)
 | Route | What |
 |---|---|
 | `GET /api/health` | `{ ok, mode: "live" \| "local", t3n, time }` |
-| `POST /api/scan` `{ text, did? }` | Generic scan + redacted copy |
+| `POST /api/scan` `{ text, did?, sessionId? }` | Generic scan + leak score + redacted/pseudonymized copy (anonymous `sessionId` is not a DID) |
+| `GET /api/sample?sample=hr-email` | Challenge sample + detector-computed leak score + share path |
 | `POST /api/seal` `{ did, profile }` | Seal identifiers (local mode) |
 | `POST /api/check` `{ did, text }` | Sealed yes/no check + generic scan |
 | `POST /api/forget` `{ did }` | Delete a sealed profile |
@@ -104,7 +137,9 @@ submission/          SUBMISSION.md (checklist + submission copy)
   guarantee. It misses obfuscated secrets and can flag innocent numbers.
   Names are only caught if you seal them first.
 - Demo-profile clicks are counted as scans but never as users. Unique DIDs
-  come only from real `check` calls; DIDs are SHA-256 hashed before storage.
+  come only from real DID calls; DIDs are SHA-256 hashed before storage.
+  Anonymous local sessions and demo ids are explicitly excluded from the
+  unique-DID count — they are not DIDs and not T3N traction.
 - The WIT host bindings (`contract/wit/deps/`) are hand-written from the
   public T3 docs. Registration is the moment the node checks the import
   types — live registration is still pending a claimed key
