@@ -79,8 +79,9 @@ describe("conversion UI (static contract)", () => {
   });
 
   it("challenge link + leak score are wired", () => {
-    assert.match(app, /Test your prompt leak score/);
-    assert.match(app, /\?sample=/);
+    const shareTextJs = readFileSync(join(root, "dashboard/public/share-text.js"), "utf8");
+    assert.match(shareTextJs, /Test your prompt leak score/);
+    assert.match(app, /challengeLink/);
     assert.match(app, /leakScoreHtml/);
     assert.match(html, /challenge-banner/);
   });

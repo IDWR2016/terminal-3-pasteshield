@@ -11,17 +11,26 @@ designed for that: no signup, no wallet, one click to a shocking result.
 - [x] Public dashboard at `/` with live analytics (`/api/analytics`)
 - [x] MCP server for Claude Code / Cursor (`npm run mcp`)
 - [x] Agent card at `/.well-known/agent-card.json`
-- [ ] Public deploy (Netlify / any static+Node host) — needs Bos: pick a host
-- [ ] Demo video (~2 min, script in `video/DEMO.md`) — record + upload
-- [ ] DoraHacks BUIDL submit (repo link + video)
+- [x] One-click Share Result (Web Share API + copy fallback, text preview)
+- [x] Distribution kit: copy-ready X / Reddit / Discord / Telegram posts
+      (`docs/DISTRIBUTION-KIT.md`)
+- [x] Owner checklist with exact steps + minute estimates
+      (`docs/OWNER-CHECKLIST.md`)
+- [ ] Public deploy on Render (Blueprint in repo) — owner step 1
+- [ ] Claim T3 key + `setup-live` (live TEE) — owner step 2
+- [ ] Demo video upload (file ready; script in `video/DEMO.md`) — owner step 3
+- [ ] DoraHacks BUIDL submit (repo + demo + video) — owner step 5
 
 ## The one-click hook
 
-The HR-email sample is the shareable moment: one click, 4 leaks found
-(name, email, phone, employee ID + internal code), redacted copy ready.
-Every X post should carry that screenshot or a link to the live demo with
-the sample preloaded. Tag `@terminal3io` on every post so Terminal 3 can
-amplify it.
+The dev-paste sample is the shareable moment: one click, leak score
+**47/100 (high)** — an API key + email caught by the real detector,
+redacted copy ready, share button writes the next post. The HR-email
+sample scores 22/100 (email + phone). Every X post should carry that
+screenshot or the challenge link (`/?sample=dev-paste#try`) with the
+sample preloaded. Tag `@terminal3io` on launch posts so Terminal 3 can
+amplify it. Copy for every channel is ready in
+`docs/DISTRIBUTION-KIT.md` — fill the placeholders after deploy.
 
 ## Daily until 24 Dec (13 days)
 

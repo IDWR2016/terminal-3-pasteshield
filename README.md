@@ -50,8 +50,20 @@ your email, or your secrets.
   browser blocks the clipboard, the safe text is shown for manual copy.
 - **Prompt leak score + shareable challenge** — every scan gets a 0–100
   leak score from the real detector (formula below), and
-  `/?sample=hr-email#try` preloads a fictional sample, scans it, and shows
-  its score so others can “test your prompt leak score” from one link.
+  `/?sample=dev-paste#try` preloads a fictional sample, scans it (47/100:
+  API key + email), and shows its score so others can “test your prompt
+  leak score” from one link. The HR-email sample scores 22/100.
+- **One-click Share Result** — every result previews the exact share text
+  (score + band + finding count + challenge link; the pasted text is never
+  included), then **Share my leak score** opens the native share sheet
+  (Web Share API) where available and falls back to copying the text for
+  X / Reddit / Discord / Telegram. Logic in
+  `dashboard/public/share-text.js`, tested directly by `test/share.test.ts`.
+- **Distribution kit + owner checklist** — copy-ready launch posts for
+  X / Reddit / Discord / Telegram in `docs/DISTRIBUTION-KIT.md` (honest
+  "just launched" copy, no fake traction), and the exact human-only steps
+  in `docs/OWNER-CHECKLIST.md` (Render deploy → claim key + `setup-live`
+  → upload video → spread kit → submit BUIDL, with minute estimates).
 
 ## Leak score formula (transparent, no invented numbers)
 
@@ -68,7 +80,7 @@ the API returns the per-category breakdown with every scan.
 
 ```bash
 npm install
-npm run verify           # Rust tests (7) + TypeScript tests (38)
+npm run verify           # Rust tests (7) + TypeScript tests (48)
 npm start                # http://localhost:3000
 npm run mcp              # MCP server on stdio
 ```
@@ -111,7 +123,8 @@ src/                 TypeScript agent + HTTP server (no framework)
   mcp.ts             MCP server (stdio)
 dashboard/public/    static dashboard (no build step)
 scripts/             setup-live.mjs
-docs/                SETUP-T3.md, SCAN-METHOD.md, LAUNCH-PLAN.md, EVIDENCE.md
+docs/                SETUP-T3.md, SCAN-METHOD.md, LAUNCH-PLAN.md, EVIDENCE.md,
+                     DISTRIBUTION-KIT.md, OWNER-CHECKLIST.md
 video/               DEMO.md (2-min demo video script)
 submission/          SUBMISSION.md (checklist + submission copy)
 ```

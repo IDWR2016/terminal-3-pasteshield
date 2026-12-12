@@ -66,11 +66,36 @@ function leakScoreHtml(j) {
   </div>`;
 }
 
-function redactedHtml(redacted, j) {
+// One-click share panel. The exact text that will be shared is previewed
+// first; it is built only from the score summary + challenge link (see
+// share-text.js) — never from the pasted text or finding values.
+function shareHtml(j, sampleId) {
+  const s = j && j.leakScore;
+  if (!s || !window.PasteShieldShare) return "";
+  const link = window.PasteShieldShare.challengeLink(location.origin, location.pathname, sampleId);
+  const text = window.PasteShieldShare.shareText({
+    score: s.score, band: s.band, findings: s.findings, sampleId, link,
+  });
+  const native = window.PasteShieldShare.canNativeShare(navigator, { title: "PasteShield", text, url: link });
+  return `<div class="share-panel">
+    <p class="share-title"><strong>Share this result</strong> — challenge someone
+      to test their prompt leak score. The share text below is all that is
+      sent; your pasted text is never included.</p>
+    <pre class="share-preview">${esc(text)}</pre>
+    <div class="btn-row">
+      <button class="btn primary share-native-btn" type="button">${native ? "Share my leak score" : "Share my leak score (copies text)"}</button>
+      <button class="btn share-copy-btn" type="button">Copy share text</button>
+      <button class="btn share-link-btn" type="button">Copy challenge link</button>
+    </div>
+    <p class="share-status" role="status" aria-live="polite"></p>
+  </div>`;
+}
+
+function redactedHtml(redacted, j, sampleId) {
   let html = `<p>Safe copy — paste this instead:</p>
     <pre class="redacted">${esc(redacted)}</pre>
-    <div class="btn-row"><button class="btn copy-btn" type="button" data-copy="redacted">Copy safe version</button>
-    <button class="btn share-btn" type="button">Test your prompt leak score — copy challenge link</button></div>
+    <div class="btn-row"><button class="btn copy-btn" type="button" data-copy="redacted">Copy safe version</button></div>
+    ${shareHtml(j, sampleId)}
     <div class="btn-row">
       <button class="btn open-btn" type="button" data-open="https://chatgpt.com/" data-name="ChatGPT">Copy Redacted + Open ChatGPT</button>
       <button class="btn open-btn" type="button" data-open="https://claude.ai/" data-name="Claude">Copy Redacted + Open Claude</button>
@@ -171,9 +196,9 @@ $("scan-btn").addEventListener("click", async () => {
       `<span class="risk-badge risk-${esc(j.risk)}">${esc(j.risk.toUpperCase())} RISK</span>` +
       leakScoreHtml(j) +
       `<p>${esc(j.summary)}</p>` +
-      findingsHtml(j) + redactedHtml(j.redacted, j);
+      findingsHtml(j) + redactedHtml(j.redacted, j, currentSample);
     if (currentSample && j.leakScore) showChallenge(currentSample, j.leakScore);
-    wireCopy(out, j, text);
+    wireCopy(out, j, text, currentSample);
     loadMetrics();
   } catch (e) {
     out.innerHTML = `<p class='error'>${esc(e.message)}</p>`;
@@ -216,8 +241,8 @@ $("check-btn").addEventListener("click", async () => {
         ? "This text contains your sealed identifiers in: <strong>" + hits.map(esc).join(", ") + "</strong>. Do not send the original."
         : "None of the sealed identifiers appear in this text."}</p>` +
       (j.generic ? leakScoreHtml(j.generic) + `<p>Generic scan: ${esc(j.generic.summary)}</p>` : "") +
-      redactedHtml(j.redacted || "");
-    wireCopy(out);
+      redactedHtml(j.redacted || "", j.generic || null, null);
+    wireCopy(out, j.generic || null, text, null);
     loadMetrics();
   } catch (e) {
     out.innerHTML = `<p class='error'>${esc(e.message)}</p>`;
@@ -283,7 +308,63 @@ function showChallenge(sampleId, leakScore) {
   banner.classList.remove("hidden");
 }
 
-function wireCopy(scope, j, originalText) {
+// Editing a preloaded sample makes it the visitor's own draft again, so
+// the share text must stop calling the score a fictional sample's.
+$("scan-text").addEventListener("input", (e) => {
+  if (currentSample && demoTexts[currentSample] !== e.target.value) currentSample = null;
+});
+
+async function copyWithFallback(scope, text, statusEl, okMessage) {
+  try {
+    await navigator.clipboard.writeText(text);
+    if (statusEl) statusEl.textContent = okMessage;
+    return true;
+  } catch {
+    showCopyFallback(scope, text, "Clipboard blocked — copy this manually:");
+    if (statusEl) statusEl.textContent = "Clipboard blocked — copy the text shown below.";
+    return false;
+  }
+}
+
+function wireShare(scope, j, sampleId) {
+  const panel = scope.querySelector(".share-panel");
+  const s = j && j.leakScore;
+  if (!panel || !s || !window.PasteShieldShare) return;
+  const share = window.PasteShieldShare;
+  const link = share.challengeLink(location.origin, location.pathname, sampleId);
+  const input = { score: s.score, band: s.band, findings: s.findings, sampleId, link };
+  const text = share.shareText(input);
+  const status = panel.querySelector(".share-status");
+
+  panel.querySelector(".share-copy-btn").addEventListener("click", () =>
+    copyWithFallback(scope, text, status, "Share text copied — paste it anywhere."));
+  panel.querySelector(".share-link-btn").addEventListener("click", () =>
+    copyWithFallback(scope, link, status, "Challenge link copied."));
+
+  // One click: native share sheet where available, copy fallback elsewhere.
+  // A cancelled share sheet (AbortError) is not an error — offer copy.
+  panel.querySelector(".share-native-btn").addEventListener("click", async () => {
+    const payload = share.sharePayload(input);
+    if (share.canNativeShare(navigator, payload)) {
+      try {
+        await navigator.share(payload);
+        status.textContent = "Shared. Thanks — every scan is counted on the public dashboard.";
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") {
+          status.textContent = "Share cancelled — use “Copy share text” instead.";
+          return;
+        }
+        // Any other share failure falls through to the copy fallback.
+      }
+    }
+    await copyWithFallback(scope, text, status,
+      "Share text copied — paste it into X, Reddit, Discord or Telegram.");
+  });
+}
+
+function wireCopy(scope, j, originalText, sampleId) {
+  wireShare(scope, j, sampleId || null);
   scope.querySelectorAll(".copy-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const pre = scope.querySelector("pre." + btn.dataset.copy);
@@ -295,13 +376,6 @@ function wireCopy(scope, j, originalText) {
         btn.textContent = "Select the text manually to copy";
       }
     });
-  });
-  const share = scope.querySelector(".share-btn");
-  if (share) share.addEventListener("click", async () => {
-    const sample = currentSample || "hr-email";
-    const link = location.origin + location.pathname + "?sample=" + sample + "#try";
-    try { await navigator.clipboard.writeText(link); share.textContent = "Challenge link copied"; }
-    catch { showCopyFallback(scope, link, "Copy this challenge link manually:"); }
   });
   // Copy the pseudonymized text (placeholders keep context for the AI; the
   // mapping stays in this page), falling back to the redacted copy, then

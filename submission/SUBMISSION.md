@@ -9,7 +9,10 @@ Prize: $1,800 cash pool, top 2 builders. Judging: traction 80%, visibility 20%.
 - [x] Public GitHub repo (MIT): https://github.com/IDWR2016/terminal-3-pasteshield
 - [x] README with setup/run, architecture, honesty notes
 - [x] Agent runs locally with zero credentials: `npm install && npm start`
-- [x] Tests green: `npm run verify` (21 TS + 7 Rust)
+- [x] Tests green: `npm run verify` (48 TS + 7 Rust); `tsc --noEmit` clean
+- [x] One-click Share Result (Web Share API + copy fallback) on every result
+- [x] Distribution kit (`docs/DISTRIBUTION-KIT.md`) + owner checklist
+      (`docs/OWNER-CHECKLIST.md`) — exact human steps, in order, timed
 - [x] WASM TEE contract builds + interface verified (`wasm-tools component wit`)
 - [x] MCP server (5 tools) + agent card (`/.well-known/agent-card.json`)
 - [x] Public traction dashboard (`/api/analytics` on the landing page)
