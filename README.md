@@ -2,7 +2,8 @@
 
 > Built for the **Terminal 3 Build+Scale Agent Micro Grant**
 > (DoraHacks, deadline 24 Dec 2026).
-> Live demo: *(deploy URL here after launch — see docs/LAUNCH-PLAN.md)*
+> Live demo: https://terminal-3-pasteshield.vercel.app (local mode until
+> live TEE activation below completes)
 
 Every day, people paste emails, phone numbers, API keys and company secrets
 into AI chats — where that text is stored, logged, and sometimes trained on.
@@ -172,10 +173,19 @@ submission/          SUBMISSION.md (checklist + submission copy)
   `wasm-tools` (imports `host:tenant/tenant-context@2.0.0`,
   `host:interfaces/{logging,kv-store}@2.4.0`; exports
   `z:pasteshield/contracts@0.1.0`).
-- Live contract registration: **pending** — needs a claimed key
-  (`docs/SETUP-T3.md`).
-- Public deploy + demo video + DoraHacks BUIDL submit: **pending** —
-  see `submission/SUBMISSION.md`.
+- Live contract registration: **pending env paste** — key claimed and
+  20,000 test credits issued 12 Dec 2026, but the claim key is an ETH
+  signing key for the SDK session, not a stateless `X-T3N-Api-Key`
+  agent key (keyed discovery `whoami`/`contracts.list` returned HTTP
+  400 `bad_request`, verified 12 Dec 2026). Registration therefore
+  still needs the key in the Vercel host env plus
+  `POST /api/admin/setup-live`, or `npm run setup-live` in a shell
+  (`docs/SETUP-T3.md`). No tenant DID, contract id, or credit usage is
+  claimed until that runs.
+- Public deploy: **live** https://terminal-3-pasteshield.vercel.app
+  (`/api/health` ok, mode local). Demo video:
+  https://youtu.be/ntsgpTPXRf8. DoraHacks BUIDL submit: **pending**
+  traction — see `submission/SUBMISSION.md`.
 
 ## License
 
