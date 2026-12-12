@@ -118,8 +118,9 @@ describe("distribution kit + owner checklist (docs contract)", () => {
     for (const name of ["X (Twitter)", "Reddit", "Discord", "Telegram"]) {
       assert.ok(kit.includes(name), name);
     }
-    assert.match(kit, /\{\{CHALLENGE_LINK\}\}/);
-    assert.match(kit, /\{\{DEPLOY_URL\}\}/);
+    assert.match(kit, /terminal-3-pasteshield\.vercel\.app\/\?sample=dev-paste#try/);
+    assert.match(kit, /youtu\.be\/ntsgpTPXRf8/);
+    assert.doesNotMatch(kit, /\{\{(DEPLOY_URL|CHALLENGE_LINK|VIDEO_URL|REPO_URL)\}\}/);
     assert.match(kit, /leak score/i);
   });
 

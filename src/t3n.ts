@@ -27,7 +27,7 @@ export interface LiveStatus {
 
 export function liveStatus(): LiveStatus {
   return {
-    mode: process.env.T3N_API_KEY ? "live" : "local",
+    mode: process.env.T3N_API_KEY && process.env.T3N_CONTRACT_ID ? "live" : "local",
     sdkInstalled: false, // filled in by liveStatusAsync() when the SDK loads
     keyPresent: Boolean(process.env.T3N_API_KEY),
     tenantDid: process.env.T3N_TENANT_DID ?? null,

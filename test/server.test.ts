@@ -32,6 +32,39 @@ async function post(path: string, body: unknown) {
 }
 
 describe("HTTP API", () => {
+  it("POST /api/admin/setup-live is 404 without a setup token env", async () => {
+    delete process.env.PASTESHIELD_SETUP_TOKEN;
+    const { status } = await post("/api/admin/setup-live", {});
+    assert.equal(status, 404);
+  });
+
+  it("POST /api/admin/setup-live gates: 401 bad token, 503 no key, 409 done", async () => {
+    process.env.PASTESHIELD_SETUP_TOKEN = "test-setup-token-123456";
+    try {
+      const bad = await fetch(`${base}/api/admin/setup-live`, {
+        method: "POST",
+        headers: { "x-setup-token": "wrong-token-1234567" },
+      });
+      assert.equal(bad.status, 401);
+      delete process.env.T3N_API_KEY;
+      delete process.env.T3N_CONTRACT_ID;
+      const noKey = await fetch(`${base}/api/admin/setup-live`, {
+        method: "POST",
+        headers: { "x-setup-token": "test-setup-token-123456" },
+      });
+      assert.equal(noKey.status, 503);
+      process.env.T3N_CONTRACT_ID = "123";
+      const done = await fetch(`${base}/api/admin/setup-live`, {
+        method: "POST",
+        headers: { "x-setup-token": "test-setup-token-123456" },
+      });
+      assert.equal(done.status, 409);
+    } finally {
+      delete process.env.PASTESHIELD_SETUP_TOKEN;
+      delete process.env.T3N_CONTRACT_ID;
+    }
+  });
+
   it("GET /api/health reports local mode without a key", async () => {
     const r = await fetch(`${base}/api/health`);
     const j = (await r.json()) as Record<string, unknown>;

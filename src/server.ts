@@ -32,7 +32,8 @@ import {
   recordSealedCheck,
   summarizeAnalytics,
 } from "./analytics.js";
-import { checkViaEnclave, liveStatusAsync } from "./t3n.js";
+import { checkViaEnclave, liveStatusAsync, registerContract } from "./t3n.js";
+import { timingSafeEqual } from "node:crypto";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(here, "..", "dashboard", "public");
@@ -337,6 +338,45 @@ export function createHandler() {
           ok: true,
           did: p.id,
           note: "Fictional demo profile sealed (local mode). Try a demo text next.",
+        });
+      }
+      if (req.method === "POST" && path === "/api/admin/setup-live") {
+        // One-time go-live from the deployed app, so the operator never has
+        // to paste the shown-once T3N key into a shell or chat: the key is
+        // copied browser-tab -> host env (T3N_API_KEY), and this endpoint
+        // registers the vault contract with it. Hard gates:
+        //  - 404 unless PASTESHIELD_SETUP_TOKEN (>=16 chars) is set in env
+        //  - header x-setup-token must match (timing-safe)
+        //  - 409 once T3N_CONTRACT_ID exists (never re-register / burn credits)
+        // After success: put the returned DID + contract id in host env,
+        // redeploy, and DELETE PASTESHIELD_SETUP_TOKEN (endpoint then 404s).
+        const setupToken = process.env.PASTESHIELD_SETUP_TOKEN ?? "";
+        if (setupToken.length < 16) return send(res, 404, { error: "not found" });
+        const given = String(req.headers["x-setup-token"] ?? "");
+        const a = Buffer.from(given);
+        const b = Buffer.from(setupToken);
+        if (a.length !== b.length || !timingSafeEqual(a, b)) {
+          return send(res, 401, { error: "bad setup token" });
+        }
+        if (process.env.T3N_CONTRACT_ID) {
+          return send(res, 409, { error: "contract already registered" });
+        }
+        if (!process.env.T3N_API_KEY) {
+          return send(res, 503, { error: "T3N_API_KEY env is not set on the host" });
+        }
+        const wasmPath =
+          process.env.PASTESHIELD_WASM_PATH ??
+          join(here, "..", "contract", "pasteshield_vault.wasm");
+        if (!existsSync(wasmPath)) {
+          return send(res, 500, { error: "vault wasm not bundled with the app" });
+        }
+        const reg = await registerContract({ wasmPath });
+        return send(res, 200, {
+          ok: true,
+          tenantDid: reg.tenantDid,
+          contractId: reg.contractId,
+          contractTail: process.env.T3N_CONTRACT_TAIL ?? "pasteshield-vault",
+          next: "Set T3N_TENANT_DID + T3N_CONTRACT_ID in host env, redeploy, delete PASTESHIELD_SETUP_TOKEN, then GET /api/health must say mode live.",
         });
       }
       if (req.method === "GET") {

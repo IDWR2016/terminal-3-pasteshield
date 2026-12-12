@@ -5,15 +5,15 @@ challenge**. Everything here is honest by construction: the scores quoted
 (22/100, 47/100) are computed by the real detector on fictional samples,
 and no post claims users or traction we do not have.
 
-## Fill these placeholders first (2 minutes, once)
+## Live links (filled 12 Dec 2026 — copy-ready as-is)
 
-| Placeholder | Replace with | Example shape |
-|---|---|---|
-| `{{DEPLOY_URL}}` | Public demo URL from Render | `https://pasteshield.onrender.com` |
-| `{{CHALLENGE_LINK}}` | `{{DEPLOY_URL}}/?sample=dev-paste#try` | opens the 47/100 sample, auto-scans |
-| `{{CHALLENGE_LINK_HR}}` | `{{DEPLOY_URL}}/?sample=hr-email#try` | opens the 22/100 sample, auto-scans |
-| `{{VIDEO_URL}}` | Demo video URL after upload | YouTube link |
-| `{{REPO_URL}}` | `https://github.com/IDWR2016/terminal-3-pasteshield` | fixed |
+| What | URL |
+|---|---|
+| Public demo (Vercel) | https://terminal-3-pasteshield.vercel.app |
+| Challenge link (47/100 sample, auto-scans) | https://terminal-3-pasteshield.vercel.app/?sample=dev-paste#try |
+| HR challenge link (22/100 sample, auto-scans) | https://terminal-3-pasteshield.vercel.app/?sample=hr-email#try |
+| Demo video | https://youtu.be/ntsgpTPXRf8 |
+| Repo | https://github.com/IDWR2016/terminal-3-pasteshield |
 
 Rules that keep this kit legitimate (the grant excludes spam):
 
@@ -48,9 +48,9 @@ I built PasteShield: check text BEFORE you paste it into an AI chat.
 This fictional dev paste scored 47/100 on its prompt leak score — an API key + email, caught before sending.
 
 Just launched, zero users yet. Test your prompt leak score (no signup):
-{{CHALLENGE_LINK}}
+https://terminal-3-pasteshield.vercel.app/?sample=dev-paste#try
 
-Built on @terminal3io TEE. Open source: {{REPO_URL}}
+Built on @terminal3io TEE. Open source: https://github.com/IDWR2016/terminal-3-pasteshield
 ```
 
 ### X2 — Challenge (post 1–2 days after X1, or pin as reply)
@@ -61,7 +61,7 @@ Your last prompt to ChatGPT/Claude — how much did it leak?
 Paste the draft into PasteShield first. It scores the leak 0–100 and hands back a safe copy.
 
 Mine caught 2 leaks at 47/100. Beat that (lower is better):
-{{CHALLENGE_LINK}}
+https://terminal-3-pasteshield.vercel.app/?sample=dev-paste#try
 ```
 
 ### X3 — HR / everyday angle
@@ -72,7 +72,7 @@ An innocent HR email draft scored 22/100 on PasteShield's leak score.
 An email address + phone number, one paste away from an AI chat log.
 
 Check your own draft before you send it — no signup, text never stored:
-{{CHALLENGE_LINK_HR}}
+https://terminal-3-pasteshield.vercel.app/?sample=hr-email#try
 ```
 
 ### X4 — Why a TEE (builder angle)
@@ -82,7 +82,7 @@ Regex can find generic emails and keys. It cannot check text against YOUR secret
 
 PasteShield seals your identifiers in a @terminal3io TEE contract. The agent only ever learns yes/no per category.
 
-Demo + code: {{DEPLOY_URL}} · {{REPO_URL}}
+Demo + code: https://terminal-3-pasteshield.vercel.app · https://github.com/IDWR2016/terminal-3-pasteshield
 ```
 
 ### X5 — Honest builder log (use with real dashboard numbers only)
@@ -90,10 +90,10 @@ Demo + code: {{DEPLOY_URL}} · {{REPO_URL}}
 ```text
 PasteShield day {{DAY}}: {{REAL_SCANS}} scans, {{REAL_UNIQUE_DIDS}} unique DIDs on the public dashboard. No bots, no fake clicks — the numbers are what they are.
 
-Next: live TEE mode + your feedback. Try it: {{CHALLENGE_LINK}}
+Next: live TEE mode + your feedback. Try it: https://terminal-3-pasteshield.vercel.app/?sample=dev-paste#try
 ```
 
-> Fill `{{REAL_SCANS}}` / `{{REAL_UNIQUE_DIDS}}` from `{{DEPLOY_URL}}/#metrics`
+> Fill `{{REAL_SCANS}}` / `{{REAL_UNIQUE_DIDS}}` from `https://terminal-3-pasteshield.vercel.app/#metrics`
 > at posting time. If the number is small, post it small — that is the
 > credibility play, and judges can check the dashboard.
 
@@ -108,7 +108,7 @@ Next: live TEE mode + your feedback. Try it: {{CHALLENGE_LINK}}
 
 4/ Your own identifiers seal inside a Terminal 3 TEE contract. The agent asks yes/no questions only — it never sees your name, email, or secrets.
 
-5/ No signup, no wallet, pasted text never stored. Just launched for the @terminal3io Build+Scale grant — honest feedback wanted: {{CHALLENGE_LINK}}
+5/ No signup, no wallet, pasted text never stored. Just launched for the @terminal3io Build+Scale grant — honest feedback wanted: https://terminal-3-pasteshield.vercel.app/?sample=dev-paste#try
 ```
 
 ### X reply templates (when people respond)
@@ -118,7 +118,7 @@ Thanks for trying it! What did you score? If it missed something, tell me the sh
 ```
 
 ```text
-Good question — pasted text is processed in memory and never stored; only counts (1 scan, 2 emails) hit the public dashboard. Code: {{REPO_URL}}
+Good question — pasted text is processed in memory and never stored; only counts (1 scan, 2 emails) hit the public dashboard. Code: https://github.com/IDWR2016/terminal-3-pasteshield
 ```
 
 ```text
@@ -159,10 +159,10 @@ What it does:
 - No signup, no wallet. Pasted text is never stored — only counts on a public dashboard. Open source (MIT).
 
 Try the challenge (fictional sample, auto-scans, 47/100):
-{{CHALLENGE_LINK}}
+https://terminal-3-pasteshield.vercel.app/?sample=dev-paste#try
 
-Demo video: {{VIDEO_URL}}
-Code: {{REPO_URL}}
+Demo video: https://youtu.be/ntsgpTPXRf8
+Code: https://github.com/IDWR2016/terminal-3-pasteshield
 
 Honest limits: deterministic heuristic, not ML, not a guarantee. It will miss obfuscated secrets. Never paste real secrets into any demo, including mine.
 
@@ -172,7 +172,7 @@ What would make this actually useful in your workflow — a browser extension, a
 ### Reddit follow-up comment (post under your own thread after first replies)
 
 ```text
-Update: thanks for the feedback so far. Live TEE mode status and the public traction dashboard are here: {{DEPLOY_URL}}/#metrics — numbers are small and real, no inflated claims.
+Update: thanks for the feedback so far. Live TEE mode status and the public traction dashboard are here: https://terminal-3-pasteshield.vercel.app/#metrics — numbers are small and real, no inflated claims.
 ```
 
 ---
@@ -189,8 +189,8 @@ Hey all — I just launched **PasteShield** and would love honest feedback (I bu
 
 It checks text **before** you paste it into an AI chat: scans for emails, API keys, JWTs, cards, IBANs, gives a 0–100 **prompt leak score**, and hands back a redacted copy you can paste instead. Your own identifiers seal in a Terminal 3 TEE — the agent only learns yes/no.
 
-One-click challenge (fictional sample, scores 47/100): {{CHALLENGE_LINK}}
-No signup, pasted text never stored, open source: {{REPO_URL}}
+One-click challenge (fictional sample, scores 47/100): https://terminal-3-pasteshield.vercel.app/?sample=dev-paste#try
+No signup, pasted text never stored, open source: https://github.com/IDWR2016/terminal-3-pasteshield
 
 What score does your last draft get?
 ```
@@ -198,7 +198,7 @@ What score does your last draft get?
 ### Discord — short version (busy channels)
 
 ```text
-Built a thing: PasteShield scores how much your draft leaks before you paste it into ChatGPT/Claude (0–100), then gives you a safe copy. Just launched, feedback wanted: {{CHALLENGE_LINK}}
+Built a thing: PasteShield scores how much your draft leaks before you paste it into ChatGPT/Claude (0–100), then gives you a safe copy. Just launched, feedback wanted: https://terminal-3-pasteshield.vercel.app/?sample=dev-paste#try
 ```
 
 ---
@@ -218,8 +218,8 @@ PasteShield checks text before you paste it into an AI chat. Generic scan (email
 
 Just launched, zero users yet — the public dashboard shows the real (small) numbers.
 
-Challenge link (fictional sample, 47/100): {{CHALLENGE_LINK}}
-Demo: {{DEPLOY_URL}} · Video: {{VIDEO_URL}} · Code: {{REPO_URL}}
+Challenge link (fictional sample, 47/100): https://terminal-3-pasteshield.vercel.app/?sample=dev-paste#try
+Demo: https://terminal-3-pasteshield.vercel.app · Video: https://youtu.be/ntsgpTPXRf8 · Code: https://github.com/IDWR2016/terminal-3-pasteshield
 
 Happy to hear what's missing — detectors, UX, TEE flow, anything.
 ```
@@ -227,7 +227,7 @@ Happy to hear what's missing — detectors, UX, TEE flow, anything.
 ### Telegram — short version
 
 ```text
-Test your prompt leak score before pasting into AI chat — PasteShield (built on Terminal 3 TEE, just launched): {{CHALLENGE_LINK}}
+Test your prompt leak score before pasting into AI chat — PasteShield (built on Terminal 3 TEE, just launched): https://terminal-3-pasteshield.vercel.app/?sample=dev-paste#try
 ```
 
 ---
@@ -238,14 +238,14 @@ Personal, one-to-one, no mass DM. This is the highest-conversion channel
 for the first real users.
 
 ```text
-Hey — I built a small tool and need 2 minutes of honest feedback. PasteShield checks a draft before you paste it into ChatGPT/Claude and scores how much it leaks (0–100). No signup: {{CHALLENGE_LINK}} — the sample scores 47/100. Try your own draft (not real secrets!) and tell me if the result surprised you. If it's useful, the share button on the result page writes the post for you.
+Hey — I built a small tool and need 2 minutes of honest feedback. PasteShield checks a draft before you paste it into ChatGPT/Claude and scores how much it leaks (0–100). No signup: https://terminal-3-pasteshield.vercel.app/?sample=dev-paste#try — the sample scores 47/100. Try your own draft (not real secrets!) and tell me if the result surprised you. If it's useful, the share button on the result page writes the post for you.
 ```
 
 ---
 
 ## Screenshot + alt text
 
-Capture the result panel after opening `{{CHALLENGE_LINK}}` (47/100,
+Capture the result panel after opening `https://terminal-3-pasteshield.vercel.app/?sample=dev-paste#try` (47/100,
 "high", API key + email findings, share panel visible). Alt text:
 
 ```text
@@ -277,6 +277,6 @@ Do not repost the same copy to the same place.
 |---|---|---|---|---|---|
 | | | | | | |
 
-Source of truth: `{{DEPLOY_URL}}/#metrics` and, in live mode, the T3N
+Source of truth: `https://terminal-3-pasteshield.vercel.app/#metrics` and, in live mode, the T3N
 usage report from `npm run setup-live` / `getLiveUsage`. Quote these in
 the DoraHacks submission — small and real beats big and invented.

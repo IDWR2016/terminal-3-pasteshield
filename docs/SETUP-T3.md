@@ -53,6 +53,26 @@ Restart the server and confirm:
 curl localhost:3000/api/health   # expect "mode": "live"
 ```
 
+### Deployed-app path (no shell, key never in chat)
+
+Live mode needs **both** `T3N_API_KEY` and `T3N_CONTRACT_ID` — the key
+alone keeps `/api/health` at `mode: local`, because sealed checks execute
+against the registered contract. On the Vercel deployment
+(https://terminal-3-pasteshield.vercel.app) registration can run from the
+app itself instead of a shell:
+
+1. In the host dashboard env (Production), set `T3N_API_KEY` by copying the
+   shown-once key **directly from the claim tab into the env field** — never
+   via chat, git, or a file. Also set `PASTESHIELD_SETUP_TOKEN` to a fresh
+   random string of 16+ characters. Redeploy.
+2. `POST /api/admin/setup-live` with header `x-setup-token: <token>`. The
+   endpoint 404s without the token env, 401s on a wrong token, and 409s
+   once a contract id exists, so it cannot re-register or burn credits.
+   It returns the tenant DID + contract id (neither is secret).
+3. Set `T3N_TENANT_DID`, `T3N_CONTRACT_ID`, `T3N_CONTRACT_TAIL=pasteshield-vault`
+   in host env, **delete `PASTESHIELD_SETUP_TOKEN`**, redeploy.
+4. `GET /api/health` must now say `"mode": "live"`.
+
 ## 4. How the live check works
 
 `POST /api/check { did, text }` in live mode calls the enclave's `check`
